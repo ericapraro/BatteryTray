@@ -54,7 +54,7 @@ Implementação: `MchoseSource` em `VendorSources.cs`. Baseado em protocolo docu
 
 | Estado (byte 3) | Significado |
 |---|---|
-| `0x02` | Na bateria; byte 2 é a porcentagem (passos de 10%) |
+| `0x02` | Na bateria; byte 2 é a porcentagem (passos de 10%). O app deixa "carregando" desconhecido neste caso, porque alguns firmwares respondem `02` mesmo carregando, e estima pela subida do nível |
 | `0x00` ou `0x03` | Cabo ligado, carregando; o nível fica congelado no valor de quando o cabo entrou |
 | `0x1A` | Fone desligado |
 
@@ -68,7 +68,7 @@ Implementação: `AjazzSource` em `VendorSources.cs`. Só considera dispositivos
 - Pedido: `SetFeature` de 65 bytes: `00 F7 00 ...` (report id 0, comando `F7`, sem checksum).
 - Espera de ~30 ms, depois `GetFeature` do relatório `05` (se falhar, tenta o id `00`).
 - Resposta: a porcentagem fica no byte 3 do buffer (`05 00 00 PP ...`). Só vale entre 1 e 100; `0` significa sem leitura (mouse dormindo), nunca 0%.
-- Não há bit de "carregando" documentado.
+- Não há bit de "carregando" documentado; o app estima pela subida do nível.
 
 ## Bateria padrão HID
 
