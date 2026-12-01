@@ -92,9 +92,15 @@ public class SettingsForm : Form
                 string rname = _g.Rows[e.RowIndex].Cells[_cName.Index].Value as string ?? rid;
                 BeginInvoke(() =>
                 {
-                    if (!_app.RemoveDevice(rid))
+                    if (_app.IsConnected(rid))
+                    {
                         MessageBox.Show(this, $"\"{rname}\" está conectado agora. Desconecte o aparelho para poder remover; se ele continuar conectado, volta sozinho para a lista.",
                             "Remover aparelho", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        return;
+                    }
+                    var ok = MessageBox.Show(this, $"Remover \"{rname}\" da lista?\nO nome e as escolhas de ícone e local serão apagados. Se o aparelho conectar de novo, ele aparece como novo.",
+                        "Remover aparelho", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                    if (ok == DialogResult.Yes) _app.RemoveDevice(rid);
                 });
                 return;
             }

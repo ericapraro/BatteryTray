@@ -114,6 +114,8 @@ public class TrayApp : ApplicationContext
     public void SetType(string id, string type) { Ensure(id).Type = type; Commit(); }
     public void RefreshNow() => Refresh();
 
+    public bool IsConnected(string id) => _devices.ContainsKey(id);
+
     /// <summary>Tira da lista um aparelho desconectado. Se ele conectar de novo, volta como novo. Retorna false se estiver conectado.</summary>
     public bool RemoveDevice(string id)
     {
