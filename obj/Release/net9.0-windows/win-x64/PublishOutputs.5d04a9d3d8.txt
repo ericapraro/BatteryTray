@@ -1,0 +1,2 @@
+C:\Workspace\BatteryTray\dist\BatteryTray.pdb
+C:\Workspace\BatteryTray\dist\BatteryTray.exe
