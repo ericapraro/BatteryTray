@@ -11,6 +11,8 @@ public class TrayApp : ApplicationContext
     readonly Settings _cfg = Settings.Load();
     readonly Dictionary<string, Battery> _devices = new();
     readonly Dictionary<string, int> _lastPct = new();
+    readonly Dictionary<string, bool> _inferredCharging = new(); // para aparelhos que nao informam se estao carregando
+    readonly Dictionary<string, int> _misses = new();            // leituras seguidas sem nivel
     readonly Dictionary<string, NotifyIcon> _icons = new();
     readonly ContextMenuStrip _menu = new();
     readonly System.Windows.Forms.Timer _timer = new();
@@ -112,6 +114,19 @@ public class TrayApp : ApplicationContext
     public void SetType(string id, string type) { Ensure(id).Type = type; Commit(); }
     public void RefreshNow() => Refresh();
 
+    /// <summary>Tira da lista um aparelho desconectado. Se ele conectar de novo, volta como novo. Retorna false se estiver conectado.</summary>
+    public bool RemoveDevice(string id)
+    {
+        if (_devices.ContainsKey(id)) return false;
+        _cfg.Devices.Remove(id);
+        _lastPct.Remove(id);
+        _inferredCharging.Remove(id);
+        _misses.Remove(id);
+        Commit();
+        Updated?.Invoke();
+        return true;
+    }
+
     public void SetInterval(int seconds)
     {
         _cfg.IntervalSeconds = Math.Clamp(seconds, 10, 3600);
@@ -165,9 +180,32 @@ public class TrayApp : ApplicationContext
     void Apply(List<Battery> found)
     {
         _devices.Clear();
-        foreach (var b in found)
+        foreach (var found1 in found)
         {
-            if (b.Percent is int p) _lastPct[b.Id] = p;
+            var b = found1;
+            if (b.Percent is int p)
+            {
+                // aparelho que nao informa "carregando": se o nivel subiu esta carregando; se desceu, nao; se igual, mantem
+                if (b.Charging == null)
+                {
+                    bool was = _inferredCharging.GetValueOrDefault(b.Id);
+                    bool now = _lastPct.TryGetValue(b.Id, out var prev) ? (p > prev ? true : p < prev ? false : was) : false;
+                    _inferredCharging[b.Id] = now;
+                    if (now) b = b with { Charging = true, Detail = string.IsNullOrEmpty(b.Detail) ? "carregando (estimado)" : b.Detail + " · carregando (estimado)" };
+                }
+                else _inferredCharging[b.Id] = false;
+                _lastPct[b.Id] = p;
+                _misses[b.Id] = 0;
+            }
+            else if (_lastPct.TryGetValue(b.Id, out var last))
+            {
+                // sem nivel: falha passada (sem resposta/leitura/erro) ou carregando com nivel congelado -> mantem o ultimo nivel colorido por 3 leituras
+                bool transient = b.Detail.StartsWith("sem ") || b.Detail.StartsWith("erro");
+                int n = _misses.GetValueOrDefault(b.Id) + 1;
+                _misses[b.Id] = n;
+                if ((b.Charging == true) || (transient && n <= 3))
+                    b = b with { Percent = last, Detail = (b.Detail == "" ? "" : b.Detail + " · ") + "último nível" };
+            }
             _devices[b.Id] = b;
             Ensure(b.Id, b.Name).LastName = b.Name;
         }

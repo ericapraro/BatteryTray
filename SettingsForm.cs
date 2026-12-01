@@ -34,6 +34,7 @@ public class SettingsForm : Form
     readonly DataGridViewComboBoxColumn _cType = new() { HeaderText = "Tipo", Width = 110, FlatStyle = FlatStyle.Flat, DisplayStyle = DataGridViewComboBoxDisplayStyle.Nothing };
     readonly DataGridViewTextBoxColumn _cBat = new() { HeaderText = "Bateria", Width = 80, ReadOnly = true };
     readonly DataGridViewTextBoxColumn _cInfo = new() { HeaderText = "Detalhe", FillWeight = 60, MinimumWidth = 100, ReadOnly = true };
+    readonly DataGridViewButtonColumn _cDel = new() { HeaderText = "", Text = "Remover", UseColumnTextForButtonValue = true, FlatStyle = FlatStyle.Flat, FillWeight = 14, MinimumWidth = 90, ReadOnly = true };
 
     public SettingsForm(TrayApp app)
     {
@@ -50,13 +51,18 @@ public class SettingsForm : Form
         var hint = new Label
         {
             Dock = DockStyle.Top, Height = 36, Padding = new Padding(12, 10, 12, 0),
-            Text = "Clique no Nome para renomear e no Tipo para mudar o desenho do ícone.",
+            Text = "Clique no Nome para renomear e no Tipo para mudar o desenho do ícone. \"Remover\" tira da lista um aparelho desconectado; se ele conectar de novo, aparece outra vez.",
             ForeColor = Dim,
         };
 
         _cType.Items.AddRange(DeviceTypes.All);
         _cWhere.Items.AddRange(Places);
-        _g.Columns.AddRange(_cIcon, _cWhere, _cName, _cType, _cBat, _cInfo);
+        _g.Columns.AddRange(_cIcon, _cWhere, _cName, _cType, _cBat, _cInfo, _cDel);
+        _cDel.DefaultCellStyle.BackColor = Input;
+        _cDel.DefaultCellStyle.ForeColor = Fg;
+        _cDel.DefaultCellStyle.SelectionBackColor = Input;
+        _cDel.DefaultCellStyle.SelectionForeColor = Fg;
+        _cDel.DefaultCellStyle.Padding = new Padding(6, 8, 6, 8);
         _cIcon.FillWeight = 12; _cIcon.MinimumWidth = 50;
         _cWhere.FillWeight = 26; _cWhere.MinimumWidth = 150;
         _cName.FillWeight = 42; _cName.MinimumWidth = 150;
@@ -80,6 +86,18 @@ public class SettingsForm : Form
         _g.CellClick += (_, e) =>
         {
             if (e.RowIndex < 0) return;
+            if (e.ColumnIndex == _cDel.Index)
+            {
+                if (_g.Rows[e.RowIndex].Tag is not string rid) return;
+                string rname = _g.Rows[e.RowIndex].Cells[_cName.Index].Value as string ?? rid;
+                BeginInvoke(() =>
+                {
+                    if (!_app.RemoveDevice(rid))
+                        MessageBox.Show(this, $"\"{rname}\" está conectado agora. Desconecte o aparelho para poder remover; se ele continuar conectado, volta sozinho para a lista.",
+                            "Remover aparelho", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                });
+                return;
+            }
             if (e.ColumnIndex == _cName.Index || e.ColumnIndex == _cType.Index || e.ColumnIndex == _cWhere.Index)
             {
                 _g.CurrentCell = _g.Rows[e.RowIndex].Cells[e.ColumnIndex];
@@ -159,7 +177,7 @@ public class SettingsForm : Form
             _g.Rows.Clear();
             foreach (var r in _app.GetRows())
             {
-                int i = _g.Rows.Add(Glyph(r.Type), Places[(r.Show ? 1 : 0) + (r.ShowBand ? 2 : 0)], r.Name, r.Type, r.Battery, r.Detail);
+                int i = _g.Rows.Add(Glyph(r.Type), Places[(r.Show ? 1 : 0) + (r.ShowBand ? 2 : 0)], r.Name, r.Type, r.Battery, r.Detail, "Remover");
                 _g.Rows[i].Tag = r.Id;
                 if (!r.Connected) _g.Rows[i].DefaultCellStyle.ForeColor = Dim;
                 if (r.Id == selected) _g.CurrentCell = _g.Rows[i].Cells[_cBat.Index];

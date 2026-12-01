@@ -25,7 +25,7 @@ static class HidUtil
 public class MchoseSource : IBatterySource
 {
     const int Vid = 0x291D, Pid = 0x385D;
-    static bool _loggedFirst;
+    static string _lastRaw = "";
 
     public IEnumerable<Battery> Read()
     {
@@ -54,7 +54,8 @@ public class MchoseSource : IBatterySource
                         {
                             byte[] r;
                             try { r = s.Read(); } catch (TimeoutException) { break; }
-                            if (!_loggedFirst) { _loggedFirst = true; Log.Write($"mchose: primeira resposta (frame {frame}): {HidUtil.Hex(r)}"); }
+                            string raw = HidUtil.Hex(r);
+                            if (raw != _lastRaw) { _lastRaw = raw; Log.Write($"mchose: resposta (frame {frame}): {raw}"); }
                             result = Parse(r, id, name);
                         }
                     }
@@ -81,7 +82,8 @@ public class MchoseSource : IBatterySource
             switch (state)
             {
                 case 0x1A: return new Battery(id, name, null, null, "fone desligado");
-                case 0x02 when level <= 100: return new Battery(id, name, level, false, "");
+                // algumas versoes de firmware respondem 02 mesmo carregando: deixa "carregando" desconhecido para o app estimar pela subida do nivel
+                case 0x02 when level <= 100: return new Battery(id, name, level, null, "");
                 case 0x00 or 0x03:
                     // com o cabo ligado o dongle repete o ultimo nivel de quando o cabo entrou
                     return new Battery(id, name, level is > 0 and <= 100 ? level : null, true, "carregando");
@@ -102,7 +104,7 @@ public class MchoseSource : IBatterySource
 public class AjazzSource : IBatterySource
 {
     const int Vid = 0x3151;
-    static bool _loggedFirst;
+    static string _lastRaw = "";
 
     public IEnumerable<Battery> Read()
     {
@@ -129,7 +131,8 @@ public class AjazzSource : IBatterySource
                         var buf = new byte[65]; buf[0] = rid;
                         try { s.GetFeature(buf); }
                         catch (Exception e) { Log.Write($"ajazz: GetFeature {rid:X2} falhou: {e.Message}"); continue; }
-                        if (!_loggedFirst) { _loggedFirst = true; Log.Write($"ajazz: primeira resposta (id {rid:X2}): {HidUtil.Hex(buf)}"); }
+                        string raw = HidUtil.Hex(buf, 16);
+                        if (raw != _lastRaw) { _lastRaw = raw; Log.Write($"ajazz: resposta (id {rid:X2}): {raw}"); } // so loga quando muda; ajuda a achar o bit de carregando
                         if (buf[3] is >= 1 and <= 100) { pct = buf[3]; break; }
                     }
                     list.Add(pct is int p
