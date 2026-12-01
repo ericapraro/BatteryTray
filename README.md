@@ -20,13 +20,15 @@ Nasceu para ler a bateria de um **Redragon King Pro 4K** ligado pelo dongle 2.4G
 | Tipo | Como é lido | Observação |
 |---|---|---|
 | Mouse Redragon King Pro 4K com dongle 2.4G (e outros do chip Compx/VXE, VID `3554`) | Protocolo de fabricante via HID | Ver [docs/PROTOCOLO.md](docs/PROTOCOLO.md) |
+| Fone MCHOSE V9 Pro com dongle 2.4G (VID `291D`, PID `385D`) | Comando `55 65 01` na coleção `FF90:0001` | **Não testado** com o aparelho real. Nível em passos de 10%. Ver [docs/PROTOCOLO.md](docs/PROTOCOLO.md) |
+| Mouse AJAZZ com dongle 2.4G 8K (VID `3151`, ex.: PID `402D`, `5007`) | Feature report `F7` na coleção `FFFF:0002` | **Não testado** com o aparelho real. Sem indicação de carregando |
 | Outros dongles 2.4G com o mesmo canal de fabricante | Mesmo protocolo, com validação da resposta | Experimental. Só aparece se a resposta parecer uma bateria |
 | Aparelhos com bateria no padrão HID | Feature report (usos `0x00060020`, `0x00850066`, `0x00850065`) | Alguns fones e teclados |
 | Mouses, teclados e fones Bluetooth | Propriedade de bateria do Windows (CfgMgr32) | Só aparece se o Windows mostrar a bateria do aparelho |
 | Controles Xbox | XInput | Nível aproximado (o Windows só informa faixas) |
 | Notebook | `PowerStatus` do Windows | |
 
-**Limites:** mouses e fones com dongle proprietário e protocolo desconhecido não aparecem. Não há como adivinhar o protocolo; é preciso o aparelho conectado e um log (ver [Diagnóstico](#diagnóstico)). Aparelhos Ajazz e Mchose ainda não foram testados.
+**Limites:** mouses e fones com dongle proprietário e protocolo desconhecido não aparecem. Não há como adivinhar o protocolo; é preciso o aparelho conectado e um log (ver [Diagnóstico](#diagnóstico)). Os suportes a Ajazz e Mchose vêm de protocolos documentados pela comunidade e ainda não foram confirmados em um aparelho real: se não funcionar, o log mostra as respostas recebidas (linhas `mchose:` e `ajazz:`).
 
 ## Usar
 
@@ -80,6 +82,7 @@ Gerar uma folha com os ícones para conferir o desenho:
 | `Program.cs` | Ponto de entrada, instância única (Mutex `BatteryTray.SingleInstance`), tratamento de erros, `--tray` e `--preview` |
 | `TrayApp.cs` | Aplicativo principal: ícones da bandeja, timers, avisos de bateria baixa, junção das fontes de leitura |
 | `Sources.cs` | Fontes de leitura: `CompxDongleSource`, `StandardHidSource`, `BluetoothSource`, `XInputSource`, `SystemSource` |
+| `VendorSources.cs` | Fontes de fabricante: `MchoseSource` (fone MCHOSE) e `AjazzSource` (mouse AJAZZ) |
 | `Models.cs` | `Battery`, `IBatterySource`, `Log` e `DeviceTypes` (tipos e palpite do tipo pelo nome) |
 | `Settings.cs` | Configurações em JSON e início automático |
 | `SettingsForm.cs` | Janela de configurações (tema escuro) |

@@ -30,7 +30,8 @@ public static class DeviceTypes
 
     public static string Guess(string id, string name)
     {
-        if (id.StartsWith("compx:")) return "Mouse";
+        if (id.StartsWith("compx:") || id.StartsWith("ajazz:")) return "Mouse";
+        if (id.StartsWith("mchose:")) return "Fone";
         if (id.StartsWith("xinput:")) return "Controle";
         if (id == "system") return "Notebook";
         var n = name.ToLowerInvariant();

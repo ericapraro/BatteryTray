@@ -7,7 +7,7 @@ public class TrayApp : ApplicationContext
     const string AppId = "_app";
     static readonly int[] WarnLevels = { 20, 15, 10, 5 };
 
-    readonly IBatterySource[] _sources = { new CompxDongleSource(), new StandardHidSource(), new BluetoothSource(), new XInputSource(), new SystemSource() };
+    readonly IBatterySource[] _sources = { new CompxDongleSource(), new MchoseSource(), new AjazzSource(), new StandardHidSource(), new BluetoothSource(), new XInputSource(), new SystemSource() };
     readonly Settings _cfg = Settings.Load();
     readonly Dictionary<string, Battery> _devices = new();
     readonly Dictionary<string, int> _lastPct = new();

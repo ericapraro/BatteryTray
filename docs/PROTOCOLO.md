@@ -44,6 +44,32 @@ Se o byte 2 for diferente de 0, a porcentagem for maior que 100 ou porcentagem e
 
 Para dispositivos que não são VID `0x3554`, a resposta só é aceita se `byte 2 == 0`, porcentagem entre 1 e 100 e tensão entre 3000 e 4500 mV. Caso contrário o app registra no log uma linha `vendor VID:PID: ...` e ignora o aparelho.
 
+## Fone MCHOSE V9 Pro (VID 0x291D, PID 0x385D) — não testado
+
+Implementação: `MchoseSource` em `VendorSources.cs`. Baseado em protocolo documentado por projetos da comunidade (HeadsetControl, Device-Battery-Info, MCHOSE_Battery_Tray); sem confirmação em aparelho real.
+
+- Canal: coleção HID com página `0xFF90`, uso `0x0001`, relatórios de 64 bytes.
+- Pedido: `55 65 01` seguido de zeros. A documentação da comunidade escreve o `0x55` no primeiro byte; o app tenta essa forma e, se não houver resposta, tenta com um byte `00` (report id) na frente.
+- Resposta: `55 65 [nível] [estado]`. O app ignora outros relatórios (ex.: `55 11 02`, notificação de conexão).
+
+| Estado (byte 3) | Significado |
+|---|---|
+| `0x02` | Na bateria; byte 2 é a porcentagem (passos de 10%) |
+| `0x00` ou `0x03` | Cabo ligado, carregando; o nível fica congelado no valor de quando o cabo entrou |
+| `0x1A` | Fone desligado |
+
+Sem resposta = fone desligado ou fora do alcance. O firmware pode mudar a resposta. O mesmo VID:PID pode ser compartilhado por outros modelos MCHOSE; o app não consegue distingui-los.
+
+## Mouse AJAZZ com dongle 2.4G 8K (VID 0x3151) — não testado
+
+Implementação: `AjazzSource` em `VendorSources.cs`. Só considera dispositivos cujo nome contém "AJAZZ", porque teclados de outras marcas usam o mesmo VID e não devem receber o comando.
+
+- Canal: coleção `0xFFFF` uso `0x0002`, feature report de 65 bytes.
+- Pedido: `SetFeature` de 65 bytes: `00 F7 00 ...` (report id 0, comando `F7`, sem checksum).
+- Espera de ~30 ms, depois `GetFeature` do relatório `05` (se falhar, tenta o id `00`).
+- Resposta: a porcentagem fica no byte 3 do buffer (`05 00 00 PP ...`). Só vale entre 1 e 100; `0` significa sem leitura (mouse dormindo), nunca 0%.
+- Não há bit de "carregando" documentado.
+
 ## Bateria padrão HID
 
 `StandardHidSource` lê aparelhos que expõem bateria no padrão USB HID, por feature report. Usos aceitos: `0x00060020` (Battery Strength), `0x00850066` (RemainingCapacity) e `0x00850065` (AbsoluteStateOfCharge). Aparelhos VID `0x3554` são pulados porque o canal de fabricante já cobre.
